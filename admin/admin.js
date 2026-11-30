@@ -186,7 +186,14 @@ const CONFIGURACION_TABLAS_CRUD = {
             { nombre: 'plazo_meses', label: 'Plazo Meses', tipo: 'number' },
             { nombre: 'tasa_tea', label: 'Tasa TEA', tipo: 'number' }
         ]
-    }
+    },
+    // [INICIO DE LLAVES]: Pestaña analítica exclusiva del Administrador (Rol 8) para evolución y proyección m2
+    tasacion_distrital_grafico: {
+        titulo: 'Evolución m² y Proyección',
+        soloAdmin: true,
+        esVistaPersonalizada: true,
+        campos: []
+    } // [FIN DE LLAVES]: Cierra configuración de tasacion_distrital_grafico
 }; // [FIN DE LLAVES]: Cierra CONFIGURACION_TABLAS_CRUD
 
 /**
@@ -283,6 +290,18 @@ async function cargarDatosTablaCrud(nombreTabla) {
 
     const conf = CONFIGURACION_TABLAS_CRUD[nombreTabla];
     if (titulo) titulo.textContent = conf.titulo;
+
+    // [INICIO DE LLAVES]: Valida permiso Rol 8 y renderiza el gráfico analítico sin ejecutar lógica de tabla CRUD
+    if (conf.esVistaPersonalizada) {
+        if (!esUsuarioAdministrador()) {
+            contenedor.innerHTML = `<p class="mensaje-carga" style="color: #ef4444;">Acceso restringido: módulo exclusivo del Administrador (Rol 8).</p>`;
+            return;
+        }
+        const btnNuevo = document.getElementById('btn-nuevo-registro-crud');
+        if (btnNuevo) btnNuevo.style.display = 'none';
+        await renderizarModuloEvolucionM2(contenedor);
+        return;
+    } // [FIN DE LLAVES]: Cierra desvío a vista personalizada de evolución m2
 
     contenedor.innerHTML = `<p class="mensaje-carga">Consultando registros de ${nombreTabla}...</p>`;
 
