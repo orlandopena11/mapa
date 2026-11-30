@@ -2022,8 +2022,9 @@ async function renderizarModuloEvolucionM2(contenedor) {
             <div style="background: #ffffff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; flex-direction: column; gap: 18px;">
                 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px;">
                     <div>
-                        <h3 style="margin: 0; color: #002e50; font-size: 17px; font-weight: 800;">Comparativa Histórica y Proyección de Valor por m²</h3>
-                        <p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">Selecciona entre <b>3 y 5 distritos</b>. La línea continua muestra data real y la punteada la proyección a 3 trimestres.</p>
+                        <h3 style="margin: 0; color: #002e50; font-size: 17px; font-weight: 800;">Comparativa Histórica y Proyección de Valor por m²</h3>          
+                        <p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">Selecciona entre <b>1 y 5 distritos</b>. La línea continua muestra data real y la punteada la proyección a 3 trimestres.</p>
+
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <input type="text" id="buscador-distrito-m2" placeholder="Filtrar distrito..." style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; width: 220px;">
@@ -2055,12 +2056,14 @@ async function renderizarModuloEvolucionM2(contenedor) {
                 instanciaChartM2 = null;
             }
 
-            if (seleccionados.size < 3) {
+            // [INICIO DE LLAVES]: Valida que exista al menos 1 distrito seleccionado para dibujar el gráfico
+            if (seleccionados.size < 1) {
                 lblContador.style.background = '#fef2f2';
                 lblContador.style.color = '#dc2626';
-                lblContador.textContent = `Seleccionados: ${seleccionados.size} / 5 (Mínimo 3)`;
+                lblContador.textContent = `Seleccionados: 0 / 5 (Mínimo 1)`;
                 return;
-            }
+            } // [FIN DE LLAVES]: Cierra validación de mínimo 1 distrito
+
 
             lblContador.style.background = '#eff6ff';
             lblContador.style.color = '#006aff';
