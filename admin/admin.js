@@ -1960,8 +1960,8 @@ function generarTrimestresFuturos(ultimoTrimestre, cantidad = 3) {
     const coincidencia = String(ultimoTrimestre || '').match(/^(\d{4})-T([1-4])$/);
     if (!coincidencia) return Array.from({ length: cantidad }, (_, i) => `Proy +${i + 1}`);
 
-    let anio = parseInt(coincidencia, 10);
-    let trim = parseInt(coincidencia, 10);
+    let anio = parseInt(coincidencia[1], 10);
+    let trim = parseInt(coincidencia[2], 10);
     const futuros = [];
 
     // [INICIO DE LLAVES]: Avanza secuencialmente trimestre por trimestre
@@ -2104,7 +2104,7 @@ async function renderizarModuloEvolucionM2(contenedor) {
                     borderColor: color,
                     backgroundColor: color,
                     borderWidth: 2,
-                    borderDash:,
+                    borderDash: Array.of(6, 6),
                     tension: 0.2,
                     pointRadius: 3,
                     pointStyle: 'rectRot',
