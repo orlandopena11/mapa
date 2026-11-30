@@ -1911,6 +1911,291 @@ async function abrirModalPagosYComisionesAnuncio(anuncioObj) {
     };
 } // [FIN DE LLAVES]: Cierra abrirModalPagosYComisionesAnuncio
 
+// ==========================================================================
+// MÓDULO ANALÍTICO (ROL 8): EVOLUCIÓN HISTÓRICA Y PROYECCIÓN DE VENTA POR M²
+// ==========================================================================
+
+let instanciaChartM2 = null;
+
+/**
+ * Calcula una regresión lineal simple (y = mx + b) para proyectar N trimestres futuros.
+ */
+// [INICIO DE LLAVES]: Abre calcularProyeccionLinealM2
+function calcularProyeccionLinealM2(serieValores, trimestresProyectar = 3) {
+    const puntosValidos = serieValores
+        .map((y, x) => ({ x, y }))
+        .filter(p => p.y !== null && p.y !== undefined && !isNaN(p.y));
+
+    if (puntosValidos.length < 2) return Array(trimestresProyectar).fill(null);
+
+    const n = puntosValidos.length;
+    const sumX = puntosValidos.reduce((acc, p) => acc + p.x, 0);
+    const sumY = puntosValidos.reduce((acc, p) => acc + p.y, 0);
+    const sumXY = puntosValidos.reduce((acc, p) => acc + (p.x * p.y), 0);
+    const sumXX = puntosValidos.reduce((acc, p) => acc + (p.x * p.x), 0);
+
+    const divisor = (n * sumXX) - (sumX * sumX);
+    if (divisor === 0) return Array(trimestresProyectar).fill(puntosValidos[n - 1].y);
+
+    const pendiente = ((n * sumXY) - (sumX * sumY)) / divisor;
+    const intercepto = (sumY - (pendiente * sumX)) / n;
+
+    const proyeccion = [];
+    const indiceInicioProy = serieValores.length;
+
+    // [INICIO DE LLAVES]: Genera los valores estimados para los trimestres futuros
+    for (let i = 0; i < trimestresProyectar; i++) {
+        const valorEstimado = (pendiente * (indiceInicioProy + i)) + intercepto;
+        proyeccion.push(Math.max(0, Number(valorEstimado.toFixed(2))));
+    } // [FIN DE LLAVES]: Cierra generación de valores proyectados
+
+    return proyeccion;
+} // [FIN DE LLAVES]: Cierra calcularProyeccionLinealM2
+
+/**
+ * Genera los nombres de los siguientes trimestres (ej. 2026-T1 -> 2026-T2).
+ */
+// [INICIO DE LLAVES]: Abre generarTrimestresFuturos
+function generarTrimestresFuturos(ultimoTrimestre, cantidad = 3) {
+    const coincidencia = String(ultimoTrimestre || '').match(/^(\d{4})-T([1-4])$/);
+    if (!coincidencia) return Array.from({ length: cantidad }, (_, i) => `Proy +${i + 1}`);
+
+    let anio = parseInt(coincidencia, 10);
+    let trim = parseInt(coincidencia, 10);
+    const futuros = [];
+
+    // [INICIO DE LLAVES]: Avanza secuencialmente trimestre por trimestre
+    for (let i = 0; i < cantidad; i++) {
+        trim++;
+        if (trim > 4) {
+            trim = 1;
+            anio++;
+        }
+        futuros.push(`${anio}-T${trim} (Proy.)`);
+    } // [FIN DE LLAVES]: Cierra avance de trimestres
+
+    return futuros;
+} // [FIN DE LLAVES]: Cierra generarTrimestresFuturos
+
+/**
+ * Renderiza la interfaz de selección de 3 a 5 distritos y el gráfico comparativo con proyección.
+ */
+// [INICIO DE LLAVES]: Abre renderizarModuloEvolucionM2
+async function renderizarModuloEvolucionM2(contenedor) {
+    contenedor.innerHTML = `<p class="mensaje-carga">Cargando catálogo de distritos y series históricas...</p>`;
+
+    // [INICIO DE LLAVES]: Abre bloque try de carga y renderizado analítico
+    try {
+        const cliente = window.getSupabaseShared();
+        if (!cliente) throw new Error('Cliente Supabase no disponible.');
+
+        const { data: registros, error } = await cliente
+            .from('vista_evolucion_m2')
+            .select('*')
+            .order('trimestre_ano', { ascending: true });
+
+        if (error) throw error;
+        if (!registros || registros.length === 0) {
+            contenedor.innerHTML = `<p class="mensaje-carga">No hay datos disponibles en vista_evolucion_m2.</p>`;
+            return;
+        }
+
+        const mapaDistritos = new Map();
+        const setTrimestres = new Set();
+
+        // [INICIO DE LLAVES]: Extrae catálogo único de distritos y eje cronológico
+        registros.forEach(r => {
+            setTrimestres.add(r.trimestre_ano);
+            if (!mapaDistritos.has(r.codigo_ubigeo)) {
+                mapaDistritos.set(r.codigo_ubigeo, r.etiqueta_completa || r.distrito);
+            }
+        }); // [FIN DE LLAVES]: Cierra extracción de catálogos
+
+        const listaDistritos = Array.from(mapaDistritos.entries())
+            .map(([codigo, etiqueta]) => ({ codigo, etiqueta }))
+            .sort((a, b) => a.etiqueta.localeCompare(b.etiqueta));
+
+        const trimestresHistoricos = Array.from(setTrimestres).sort();
+        const seleccionados = new Set(listaDistritos.slice(0, 3).map(d => d.codigo));
+
+        contenedor.innerHTML = `
+            <div style="background: #ffffff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; flex-direction: column; gap: 18px;">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px;">
+                    <div>
+                        <h3 style="margin: 0; color: #002e50; font-size: 17px; font-weight: 800;">Comparativa Histórica y Proyección de Valor por m²</h3>
+                        <p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;">Selecciona entre <b>3 y 5 distritos</b>. La línea continua muestra data real y la punteada la proyección a 3 trimestres.</p>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <input type="text" id="buscador-distrito-m2" placeholder="Filtrar distrito..." style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; width: 220px;">
+                        <span id="contador-distritos-m2" style="background: #eff6ff; color: #006aff; font-weight: 700; font-size: 12.5px; padding: 7px 12px; border-radius: 6px; border: 1px solid #bfdbfe;">
+                            Seleccionados: ${seleccionados.size} / 5
+                        </span>
+                    </div>
+                </div>
+
+                <div id="lista-chips-distritos-m2" style="display: flex; flex-wrap: wrap; gap: 8px; max-height: 135px; overflow-y: auto; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;"></div>
+
+                <div style="position: relative; height: 420px; width: 100%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px;">
+                    <canvas id="canvas-evolucion-m2"></canvas>
+                </div>
+            </div>
+        `;
+
+        const contChips = document.getElementById('lista-chips-distritos-m2');
+        const inpBuscar = document.getElementById('buscador-distrito-m2');
+        const lblContador = document.getElementById('contador-distritos-m2');
+        const paletaColores = ['#006aff', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
+        // [INICIO DE LLAVES]: Actualiza el gráfico Chart.js con los distritos activos
+        const actualizarGraficoM2 = () => {
+            const canvas = document.getElementById('canvas-evolucion-m2');
+            if (!canvas) return;
+
+            if (instanciaChartM2) {
+                instanciaChartM2.destroy();
+                instanciaChartM2 = null;
+            }
+
+            if (seleccionados.size < 3) {
+                lblContador.style.background = '#fef2f2';
+                lblContador.style.color = '#dc2626';
+                lblContador.textContent = `Seleccionados: ${seleccionados.size} / 5 (Mínimo 3)`;
+                return;
+            }
+
+            lblContador.style.background = '#eff6ff';
+            lblContador.style.color = '#006aff';
+            lblContador.textContent = `Seleccionados: ${seleccionados.size} / 5`;
+
+            const trimestresFuturos = generarTrimestresFuturos(trimestresHistoricos[trimestresHistoricos.length - 1], 3);
+            const etiquetasEjeX = [...trimestresHistoricos, ...trimestresFuturos];
+            const datasets = [];
+            let idxColor = 0;
+
+            // [INICIO DE LLAVES]: Construye las series histórica y proyectada por cada distrito seleccionado
+            seleccionados.forEach(codigo => {
+                const color = paletaColores[idxColor % paletaColores.length];
+                idxColor++;
+
+                const nombreDistrito = mapaDistritos.get(codigo) || codigo;
+                const filasDistrito = registros.filter(r => r.codigo_ubigeo === codigo);
+                const mapaValores = new Map(filasDistrito.map(r => [r.trimestre_ano, Number(r.venta_m2)]));
+
+                const serieHistorica = trimestresHistoricos.map(t => mapaValores.has(t) ? mapaValores.get(t) : null);
+                const proyeccion3Trim = calcularProyeccionLinealM2(serieHistorica, 3);
+
+                const serieProyectadaCompleta = Array(trimestresHistoricos.length - 1).fill(null);
+                serieProyectadaCompleta.push(serieHistorica[serieHistorica.length - 1]);
+                serieProyectadaCompleta.push(...proyeccion3Trim);
+
+                datasets.push({
+                    label: nombreDistrito,
+                    data: [...serieHistorica, null, null, null],
+                    borderColor: color,
+                    backgroundColor: color,
+                    borderWidth: 2.5,
+                    tension: 0.25,
+                    pointRadius: 4,
+                    spanGaps: true
+                });
+
+                datasets.push({
+                    label: `${nombreDistrito} (Proyección)`,
+                    data: serieProyectadaCompleta,
+                    borderColor: color,
+                    backgroundColor: color,
+                    borderWidth: 2,
+                    borderDash:,
+                    tension: 0.2,
+                    pointRadius: 3,
+                    pointStyle: 'rectRot',
+                    spanGaps: true
+                });
+            }); // [FIN DE LLAVES]: Cierra armado de datasets por distrito
+
+                        instanciaChartM2 = new Chart(canvas.getContext('2d'), {
+                type: 'line',
+                data: { labels: etiquetasEjeX, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                filter: item => !item.text.includes('(Proyección)'),
+                                font: { family: 'Inter', size: 12, weight: '600' }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ctx.parsed.y !== null
+                                    ? `${ctx.dataset.label}: $ ${ctx.parsed.y.toLocaleString('en-US', { minimumFractionDigits: 2 })}/m²`
+                                    : null
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: { display: true, text: 'Valor Venta por m²', font: { weight: 'bold' } },
+                            ticks: { callback: val => `$ ${val}` }
+                        },
+                        x: {
+                            title: { display: true, text: 'Trimestre', font: { weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+        }; // [FIN DE LLAVES]: Cierra actualizarGraficoM2
+
+                // [INICIO DE LLAVES]: Pinta los botones seleccionables de distritos según el filtro de búsqueda
+        const pintarChipsDistritos = (filtroTexto = '') => {
+            const q = normalizarTextoAdmin(filtroTexto);
+            const filtrados = listaDistritos.filter(d => normalizarTextoAdmin(d.etiqueta).includes(q));
+
+            contChips.innerHTML = filtrados.map(d => {
+                const activo = seleccionados.has(d.codigo);
+                return `
+                    <button type="button" class="chip-distrito-m2" data-codigo="${d.codigo}"
+                        style="padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+                        border: 1.5px solid ${activo ? '#006aff' : '#cbd5e1'};
+                        background: ${activo ? '#006aff' : '#ffffff'};
+                        color: ${activo ? '#ffffff' : '#334155'};">
+                        ${activo ? '✓ ' : '+ '}${d.etiqueta}
+                    </button>
+                `;
+            }).join('');
+
+            // [INICIO DE LLAVES]: Controla selección/deselección respetando el límite de 3 a 5 distritos
+            contChips.querySelectorAll('.chip-distrito-m2').forEach(btn => {
+                btn.onclick = () => {
+                    const cod = btn.getAttribute('data-codigo');
+                    if (seleccionados.has(cod)) {
+                        seleccionados.delete(cod);
+                    } else {
+                        if (seleccionados.size >= 5) {
+                            alert('Puedes comparar un máximo de 5 distritos a la vez.');
+                            return;
+                        }
+                        seleccionados.add(cod);
+                    }
+                    pintarChipsDistritos(inpBuscar.value);
+                    actualizarGraficoM2();
+                };
+            }); // [FIN DE LLAVES]: Cierra eventos clic de chips
+        }; // [FIN DE LLAVES]: Cierra pintarChipsDistritos
+
+        inpBuscar.oninput = (e) => pintarChipsDistritos(e.target.value);
+        pintarChipsDistritos();
+        actualizarGraficoM2();
+
+    } // [FIN DE LLAVES]: Cierra bloque try
+    catch (err) {
+        contenedor.innerHTML = `<p style="color: #ef4444; text-align: center; padding: 30px;">Error cargando módulo de evolución m²: ${err.message}</p>`;
+    } // [FIN DE LLAVES]: Cierra bloque catch
+} // [FIN DE LLAVES]: Cierra renderizarModuloEvolucionM2
+
+
 
 
 
