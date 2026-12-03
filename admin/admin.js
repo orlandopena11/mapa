@@ -1694,13 +1694,32 @@ async function guardarRegistroCrud(nombreTabla, pkColumna, esEdicion, pkValor, p
             }
 
             if (esEdicion) {
-                // [INICIO DE LLAVES]: Actualización de colaborador o registro existente
+                // [INICIO DE LLAVES]: Actualización de registro existente y auditoría por correo si cambió fecha_vencimiento
                 payload.fecha_actualizacion = new Date().toISOString().split('T')[0];
                 const { error } = await cliente.from(tablaEscritura).update(payload).eq(pkColumna, pkValor);
                 if (error) throw error;
-                // [FIN DE LLAVES]: Cierra actualización
+
+                const fechaNueva = payload.fecha_vencimiento ? String(payload.fecha_vencimiento).substring(0, 10) : null;
+                if (nombreTabla === 'anuncio' && fechaVencimientoPrevia && fechaNueva && fechaVencimientoPrevia !== fechaNueva) {
+                    const usuarioEditor = window.APP_AUTH?.usuarioActual?.correo || 'Desconocido';
+                    await fetch(`${window.APP_CONFIG.SUPABASE_URL}/functions/v1/enviar-correo`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${window.APP_CONFIG.SUPABASE_ANON_KEY}`,
+                            'apikey': window.APP_CONFIG.SUPABASE_ANON_KEY
+                        },
+                        body: JSON.stringify({
+                            destinatario: 'orlandopena11@gmail.com',
+                            asunto: `ALERTA AUDITORÍA: Actualización de Fecha de Vencimiento (${pkValor})`,
+                            mensaje: `Alerta de Control Interno,\n\nSe ha actualizado la fecha de vencimiento del anuncio ${pkValor}:\n- Fecha de vencimiento previa: "${fechaVencimientoPrevia}"\n- Nueva fecha de vencimiento: "${fechaNueva}"\n- Plan asignado: ${payload.plan_id_fk || 'No especificado'}\n- Realizado por: ${usuarioEditor}`
+                        })
+                    });
+                }
+                // [FIN DE LLAVES]: Cierra actualización y auditoría de fecha de vencimiento
             } else {
-                // [INICIO DE LLAVES]: Creación de nuevo colaborador cumpliendo columnas NOT NULL de usuario_autenticado
+
+            // [INICIO DE LLAVES]: Creación de nuevo colaborador cumpliendo columnas NOT NULL de usuario_autenticado
                 if (nombreTabla === 'colaboradores') {
                     const correoNormalizado = String(payload.correo || '').trim().toLowerCase();
                     const urlPortal = window.location.origin + window.location.pathname.replace(/\/admin\/.*$/, '/index.html');
