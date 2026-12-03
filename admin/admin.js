@@ -1590,8 +1590,9 @@ async function abrirFormularioEdicionCrud(nombreTabla, datosFila) {
  * Coordina el almacenamiento CRUD. Para 'propiedad' invoca la RPC atómica
  * 'guardar_propiedad_completa'. Para las demás tablas ejecuta insert/update directo.
  */
-// [INICIO DE LLAVES]: Abre guardarRegistroCrud
-async function guardarRegistroCrud(nombreTabla, pkColumna, esEdicion, pkValor, payload) {
+// [INICIO DE LLAVES]: Abre guardarRegistroCrud con soporte de auditoría de fecha previa
+async function guardarRegistroCrud(nombreTabla, pkColumna, esEdicion, pkValor, payload, fechaVencimientoPrevia = null) {
+
     try {
         const cliente = window.getSupabaseShared();
         if (!cliente) throw new Error('Cliente Supabase no disponible.');
