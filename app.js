@@ -468,9 +468,9 @@ function normalizarPropiedad(prop) { // Inicia Function normalizarPropiedad
 
 
 function formatearPrecioCompacto(precio) { // Inicia Function formatearPrecioCompacto
-    if (precio >= 1000000) return `$. ${(precio / 1000000).toFixed(2)}M`;
-    if (precio >= 1000) return `$. ${(precio / 1000).toFixed(0)}K`;
-    return `$. ${precio}`;
+    if (precio >= 1000000) return `USD $${(precio / 1000000).toFixed(2)}M`;
+    if (precio >= 1000) return `USD $${(precio / 1000).toFixed(0)}K`;
+    return `USD $${precio}`;
 } // Fin de Function formatearPrecioCompacto
 
 
