@@ -1566,8 +1566,22 @@ async function abrirFormularioEdicionCrud(nombreTabla, datosFila) {
             }
 
 
-            const guardado = await guardarRegistroCrud(nombreTabla, conf.pk, esEdicion, esEdicion ? datosFila[conf.pk] : null, payload);
+            // [INICIO DE LLAVES]: Captura fecha_vencimiento previa antes de actualizar y la pasa al guardado
+            const fechaVencimientoPrevia = (esEdicion && datosFila && datosFila.fecha_vencimiento)
+                ? String(datosFila.fecha_vencimiento).substring(0, 10)
+                : null;
+
+            const guardado = await guardarRegistroCrud(
+                nombreTabla,
+                conf.pk,
+                esEdicion,
+                esEdicion ? datosFila[conf.pk] : null,
+                payload,
+                fechaVencimientoPrevia
+            );
             if (guardado) cerrarSubModal(); else restaurarBoton();
+            // [FIN DE LLAVES]: Cierra envío con auditoría de fecha previa
+
         };
     } // [FIN DE LLAVES]: Cierra validación y envío del formulario
 } // [FIN DE LLAVES]: Cierra abrirFormularioEdicionCrud
