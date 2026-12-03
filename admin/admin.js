@@ -1454,13 +1454,39 @@ async function abrirFormularioEdicionCrud(nombreTabla, datosFila) {
                     const actualPlan = selPlan.getAttribute('data-actual') || (nombreTabla === 'anuncio' ? 'GRATIS_90D' : '');
                     poblarSelectCascadaCrud(selPlan, '-- Seleccione Plan Comercial --', opcionesPlanes, actualPlan);
 
-                    // Al cambiar el plan en el desplegable, actualiza solo el monto correspondiente
+                    // [INICIO DE LLAVES]: Actualiza monto y calcula automáticamente +90 días en fecha_vencimiento si es GRATIS_90D
+                    const inpFechaPub = formNode.querySelector('[name="fecha_publicacion"]');
+                    const inpFechaVenc = formNode.querySelector('[name="fecha_vencimiento"]');
+
+                    const aplicarCalculoPlanGratis90D = () => {
+                        if (!inpFechaPub || !inpFechaVenc || !inpFechaPub.value) return;
+                        const esPlanGratis = selPlan.value === 'GRATIS_90D'
+                            || String(selPlan.options[selPlan.selectedIndex]?.text || '').toLowerCase().includes('3 meses gratis');
+                        if (!esPlanGratis) return;
+
+                        const [anio, mes, dia] = inpFechaPub.value.split('-').map(Number);
+                        const fechaVenc = new Date(anio, mes - 1, dia);
+                        fechaVenc.setDate(fechaVenc.getDate() + 90);
+                        inpFechaVenc.value = [
+                            fechaVenc.getFullYear(),
+                            String(fechaVenc.getMonth() + 1).padStart(2, '0'),
+                            String(fechaVenc.getDate()).padStart(2, '0')
+                        ].join('-');
+                    };
+
                     selPlan.addEventListener('change', () => {
                         const planElegido = planesBD.find(x => x.plan_id === selPlan.value);
                         if (!planElegido) return;
                         const inpMonto = formNode.querySelector('[name="monto_plan"], [name="monto_pago"]');
                         if (inpMonto) inpMonto.value = Number(planElegido.precio_mensual).toFixed(2);
+                        aplicarCalculoPlanGratis90D();
                     });
+
+                    if (inpFechaPub) {
+                        inpFechaPub.addEventListener('change', aplicarCalculoPlanGratis90D);
+                    }
+                    // [FIN DE LLAVES]: Cierra actualización de monto y cálculo automático de 90 días
+
                 }
             }
         })();
