@@ -677,7 +677,7 @@ function crearComponenteTarjetaZillow(prop) { // Inicia Function crearComponente
 
     datosCasa.innerHTML = `
         <div class="precio">
-            ${prop.precio_base ? `$${Number(prop.precio_base).toLocaleString('en-US')}` : 'Precio no disponible'}
+            ${prop.precio_base ? `USD $${Number(prop.precio_base).toLocaleString('en-US')}` : 'Precio no disponible'}
         </div>
         <div class="caracteristicas-inmueble">
             ${prop.habitaciones || 0} Dormitorios | ${prop.banos || 0} Baños | ${prop.estacionamientos || 0} Estacionamiento
