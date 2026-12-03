@@ -881,7 +881,7 @@ function renderizarMapaZillow() {
                     const textoDatos = document.createElement('div');
                     textoDatos.style.cssText = 'display:flex; flex-direction:column; gap:2px; padding:4px 0; cursor:pointer;';
                     textoDatos.innerHTML = `
-                        <strong style="font-size:20px; color:#1a1a1a;">$${Number(prop.precio_base).toLocaleString('en-US')}</strong>
+                        <strong style="font-size:20px; color:#1a1a1a;">USD $${Number(prop.precio_base).toLocaleString('en-US')}</strong>
                         <span style="font-size:13px; color:#4a5568; font-weight:600;">${prop.habitaciones} bd | ${prop.banos} ba | ${prop.area_construida || 0} m </span>
                         <p style="font-size:13px; color:#2d3748; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500;">${prop.direccion || prop.titulo}</p>
                     `;
