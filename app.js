@@ -1978,7 +1978,7 @@ async function dispararCorreoNotificacionSRE(destinatario, asunto, cuerpoMensaje
                                     ${prop.tipo_anuncio === 'Alquiler' ? 'En alquiler' : 'En venta'}
                                 </div>
                                 <h2 style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 40px; font-weight: 800; letter-spacing: 0.01em; margin: 0 0 6px 0; color: #111827; line-height: 1.1;">
-                                    $${Number(prop.precio_base).toLocaleString('en-US')}
+                                    USD $${Number(prop.precio_base).toLocaleString('en-US')}
                                 </h2>
                                 <p style="font-size: 17px; margin: 0; color: #374151; font-weight: 500; letter-spacing: 0.01em;">
                                     ${prop.direccion} (${prop.distrito})
@@ -2596,7 +2596,7 @@ if (formTour) {
                         btnCompartirFicha.onclick = async (e) => {
                             e.stopPropagation();
                             const urlCompartir = window.location.href;
-                            const tituloCompartir = `${prop.titulo || 'Propiedad'} - $${Number(prop.precio_base).toLocaleString('en-US')}`;
+                            const tituloCompartir = `${prop.titulo || 'Propiedad'} - USD $${Number(prop.precio_base).toLocaleString('en-US')}`;
                             if (navigator.share) {
                                 try {
                                     await navigator.share({ title: tituloCompartir, text: prop.direccion || '', url: urlCompartir });
@@ -2683,7 +2683,7 @@ if (formTour) {
                                 Foto 1 de ${todasLasFotos.length}
                             </div>
                             <div style="color: #ffffff; font-size: 15px; font-weight: 700;">
-                                $${Number(prop.precio_base).toLocaleString('en-US')}
+                                USD $${Number(prop.precio_base).toLocaleString('en-US')}
                             </div>
                         </div>
 
