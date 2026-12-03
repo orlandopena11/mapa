@@ -761,7 +761,7 @@ function construirContenedorPopupLeaflet(prop) {
     datosPopup.style.fontFamily = "'Inter', sans-serif";
     datosPopup.innerHTML = `
         <div class="precio" style="font-family: 'Plus Jakarta Sans', sans-serif; color: #111827; font-size: 20px; font-weight: 800; letter-spacing: 0.01em; margin-bottom: 4px;">
-            $${prop.precio_base ? Number(prop.precio_base).toLocaleString('en-US') : 'Precio no disponible'}
+            ${prop.precio_base ? `USD $${Number(prop.precio_base).toLocaleString('en-US')}` : 'Precio no disponible'}
         </div>
         <div class="caracteristicas-inmueble" style="font-size: 13px; color: #1f2937; font-weight: 600; margin-bottom: 4px;">
             ${prop.habitaciones || 0} Dorm. | ${prop.banos || 0} Baños | ${prop.estacionamientos || 0} Estac.
