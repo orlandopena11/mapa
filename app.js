@@ -840,12 +840,14 @@ function renderizarMapaZillow() {
         const precioCompacto = formatearPrecioCompacto(prop.precio_base);
         let claseColorBurbuja = prop.estado_publicacion === 'vendida' ? 'vendido-dorado' : (prop.tipo_anuncio === 'Alquiler' ? 'alquiler-naranja' : 'venta-azul');
 
+        // [INICIO DE LLAVES]: Crea el pin de precio compacto con tipografía estilizada de 11px
         const iconoBurbuja = L.divIcon({
-            html: `<span>${precioCompacto}</span>`,
+            html: `<span style="font-size: 11px; font-weight: 700; letter-spacing: -0.2px; white-space: nowrap;">${precioCompacto}</span>`,
             className: `leaflet-marker-icon map-price-pill ${claseColorBurbuja}`,
-            iconSize: L.point(80, 30),
-            iconAnchor: L.point(40, 15)
-        });
+            iconSize: L.point(72, 24),
+            iconAnchor: L.point(36, 12)
+        }); // [FIN DE LLAVES]: Cierra iconoBurbuja
+
 
         const marcador = L.marker([parsedLat, parsedLng], {
             icon: iconoBurbuja
